@@ -237,10 +237,11 @@ the JIT row, and reported as front-end time.
 ## Cheby's strengths and weaknesses
 
 _This section and the per-benchmark notes analyse the Cheby rows of 2026-11-22, measured at commit
-`7a586d82`. The tables in Results are newer: Cheby was measured again on 2026-11-24 at commit
-`6341ff2b`, after a round of optimization that the analysis below asked for, and the AOT row is now
-a release build. Where the two differ, the tables are right. The other languages' rows are from
-2026-10-19 on the same machine._
+`7a586d82`. The tables in Results are newer. Cheby was measured again on 2026-11-24 at commit
+`6341ff2b`, after a round of optimization that the analysis below asked for, and on 2026-12-04 at
+commit `38922efb`. The AOT row has been a release build since 2026-11-24. Where the analysis and the
+tables differ, the tables are right. The other languages' rows are from 2026-10-19 on the same
+machine._
 
 **What changed by 2026-11-24.** Against Rust, Cheby's executables now take 3.84× on the CPU group,
 7.15× on the data group and 4.85× on both together, where the analysis below quotes 9.68×, 13.1× and
@@ -268,6 +269,15 @@ the full call per loop iteration, the sorted tree inside `ordered_map`, and the 
 doubled a cold build. `json_roundtrip`'s parser no longer calls the runtime for each byte it reads;
 the tree of values it builds and the field lookup over it remain. `docs/perf/optimization-log.md` in
 the Cheby repository lists each change with its measurement, and what is still open.
+
+**What changed by 2026-12-04.** Two changes in Cheby show in the tables. `string::split` followed
+by `list::fold` is now a loop over byte positions that builds no list (D-2147). `word_freq`'s
+executable takes 1.30 s instead of 1.65 s and peaks at 182 MiB instead of 229 MiB. The allocator
+changes of D-2143 to D-2145 lower `binary_trees`' peak from 57.9 MiB to 28.2 MiB, close to its
+25 MB of live data, and `json_roundtrip`'s from 205 MiB to 184 MiB. Against Rust, the executables
+now take 3.83× on CPU, 6.65× on data and 4.71× on both; `cheby run` takes 4.28×, 7.33× and 5.24×.
+Three rows got slower by more than their spread: `spawn_many` from 52 ms to 57 ms, `nbody` from
+12.70 s to 13.08 s and `hello_world` from 1.3 ms to 1.7 ms. Their cause is not known yet.
 
 On run time, Cheby's executables are 9.68× slower than Rust on the CPU group (5 benchmarks), 13.1×
 on the data group (3) and 10.8× on both together (8). These are the Summary's geometric means.
@@ -371,12 +381,12 @@ Caveats:
 ## Results
 
 <!-- results:start -->
-_Measured on Apple M3, macOS 27.0 (26A428), Cheby rows 2026-11-24, other languages 2026-10-19. Full tables: [RESULTS.md](RESULTS.md); charts: [report/index.html](report/index.html)._
+_Measured on Apple M3, macOS 27.0 (26A428), Cheby rows 2026-12-04, other languages 2026-10-19. Full tables: [RESULTS.md](RESULTS.md); charts: [report/index.html](report/index.html)._
 
 | Language                   | Kind        | CPU run vs Rust | Data run vs Rust | Concurrency run vs Rust | CPU + data run vs Rust | Compile vs Rust (cold) |
 | -------------------------- | ----------- | --------------: | ---------------: | ----------------------: | ---------------------: | ---------------------: |
-| Cheby (JIT, whole process) | jit         |       4.31× (5) |        7.86× (3) |               0.07× (3) |              5.40× (8) |                      – |
-| Cheby (AOT)                | aot         |       3.84× (5) |        7.15× (3) |               0.06× (3) |              4.85× (8) |             0.33× (12) |
+| Cheby (JIT, whole process) | jit         |       4.28× (5) |        7.33× (3) |               0.07× (3) |              5.24× (8) |                      – |
+| Cheby (AOT)                | aot         |       3.83× (5) |        6.65× (3) |               0.06× (3) |              4.71× (8) |             0.34× (12) |
 | Gleam                      | beam        |       10.1× (5) |        27.6× (3) |               0.35× (3) |              14.7× (8) |             1.05× (12) |
 | Rust                       | aot         |       1.00× (5) |        1.00× (3) |               1.00× (3) |              1.00× (8) |             1.00× (12) |
 | Go                         | aot         |       1.08× (5) |        1.60× (3) |               0.05× (3) |              1.25× (8) |             1.22× (12) |
