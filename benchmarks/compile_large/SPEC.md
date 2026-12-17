@@ -28,7 +28,7 @@ It does not stress generics, macros or heavy optimisation.
   full code generation of all `20 * M` functions. It compiles in parallel: `-j` defaults to the
   available parallelism, so Cheby gets several cores where Python gets one (see Parallelism).
   Cached module code and lazy compilation (D-254) arrive in M3 and are not measured here.
-  Cheby has two rows (see Measurement).
+  Cheby has three rows (see Measurement).
 
 ## Arguments
 
@@ -224,8 +224,9 @@ project once and checks its output against `expected/<size>.out`, then times:
     mostly class creation and compilation, not loading.
   - Ruby has no bytecode cache by default, so it needs no setting. `Data.define` builds its
     classes in C without generating source.
-- **Cheby** has two rows, each from a cache that holds std and none of the project. `cheby-aot` is
-  one `cheby build`: it checks and compiles all `20 * M` functions and links them. `cheby` is one
+- **Cheby** has three rows, each from a cache that holds std and none of the project. `cheby-aot` is
+  one `cheby build`: it checks and compiles all `20 * M` functions and links them. `cheby-js` is the
+  same for the JS target and writes one bundle. `cheby` is one
   `cheby run`: it checks and compiles them, then runs `main`, so it includes process start-up and
   `main`'s own work, and the per-module slope below cancels that fixed cost. `cheby check` is timed
   too and reported as front-end time.

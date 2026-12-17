@@ -1,0 +1,4 @@
+# Linux overrides for langs/cheby-js.toml: each key here replaces that file's (runner/run.py, Ctx).
+# vite-plus's real node 24, as in langs/linux/typescript.toml.
+version = "echo \"$({cheby} --version) ($(git -C \"$(dirname {cheby})/../..\" describe --always --dirty --abbrev=8 2>/dev/null || echo unknown)), node $($HOME/.vite-plus/js_runtime/node/24.23.0/bin/node --version)\""
+run = "$HOME/.vite-plus/js_runtime/node/24.23.0/bin/node {build}/main.mjs {args}"

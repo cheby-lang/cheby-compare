@@ -15,8 +15,9 @@ _Measured on Intel(R) Core(TM) i5-8259U CPU @ 2.30GHz, Ubuntu 26.04.1 LTS (Linux
 
 | Language                   | Kind        | CPU run vs Rust | Data run vs Rust | Concurrency run vs Rust | CPU + data run vs Rust | Compile vs Rust (cold) |
 | -------------------------- | ----------- | --------------: | ---------------: | ----------------------: | ---------------------: | ---------------------: |
-| Cheby (JIT, whole process) | jit         |       5.53× (5) |        7.34× (3) |               0.07× (3) |              6.15× (8) |                      – |
-| Cheby (AOT)                | aot         |       4.34× (5) |        6.80× (3) |               0.06× (3) |              5.13× (8) |             0.94× (12) |
+| Cheby (JIT, whole process) | jit         |       5.53× (5) |        7.36× (3) |               0.07× (3) |              6.16× (8) |                      – |
+| Cheby (AOT)                | aot         |       4.34× (5) |        6.84× (3) |               0.06× (3) |              5.15× (8) |             0.94× (12) |
+| Cheby (JS)                 | jsvm        |       5.32× (5) |        13.4× (3) |               0.15× (3) |              7.53× (8) |             0.13× (12) |
 | Gleam                      | beam        |       10.1× (5) |        22.6× (3) |               0.34× (3) |              13.7× (8) |             1.87× (12) |
 | Rust                       | aot         |       1.00× (5) |        1.00× (3) |               1.00× (3) |              1.00× (8) |             1.00× (12) |
 | Go                         | aot         |       1.09× (5) |        1.81× (3) |               0.04× (3) |              1.31× (8) |             0.75× (12) |
@@ -163,6 +164,7 @@ with a `comparable_note`, and `known_failure`.
 | ------------------- | -------------------- | ----------- | ------------------------------------------------------- |
 | `cheby`             | Cheby                | JIT         | `cheby run`, whole process with a warm cache, see below |
 | `cheby-aot`         | Cheby (AOT)          | AOT         | `cheby build --release` of the same programs, see below |
+| `cheby-js`          | Cheby (JS)           | JS VM       | `cheby build --target js --release --bundle`, then node |
 | `gleam`             | Gleam                | BEAM        | concurrency through `gleam_erlang` and `gleam_otp`      |
 | `rust`              | Rust                 | AOT         | the baseline of the summary ratios                      |
 | `go`                | Go                   | AOT         |                                                         |
@@ -237,7 +239,7 @@ The full rules are in [CONVENTIONS.md](CONVENTIONS.md#measurement). In short:
 - **Third-party libraries are not part of compile time.** `clean` removes only the program's own
   outputs and keeps the fetched and compiled dependencies (JSON libraries, tokio, core.async,
   Eio), so the number is the time to compile the program, not its libraries. For Cheby, `clean`
-  resets its build cache to one that holds std (see "Cheby's two rows").
+  resets its build cache to one that holds std (see "Cheby's three rows").
 - **Ruby runs with `--yjit`**, its recommended production setting. Other interpreters run with
   their defaults.
 - **Peak memory** is the maximum resident set size of one bench-size run under
@@ -249,38 +251,44 @@ The full rules are in [CONVENTIONS.md](CONVENTIONS.md#measurement). In short:
   to Rust. Rows marked `comparable = false` are shown but left out of the means and of the
   "vs fastest" baseline, and the library variants get their own table.
 
-### Cheby's two rows
+### Cheby's three rows
 
-Cheby has two rows on the same programs, `benchmarks/<bench>/cheby/`. They differ in how the program
-is run and in the build profile. Each has its own build cache under `build/`, through `CHEBY_CACHE`,
-so a measurement never touches the machine's cache.
+Cheby has three rows on the same programs, `benchmarks/<bench>/cheby/`. They differ in how the
+program is run, in the target and in the build profile. Each has its own build cache under `build/`,
+through `CHEBY_CACHE`, so a measurement never touches the machine's cache.
 
 - **Cheby (AOT)**, id `cheby-aot`, is `cheby build --release`. Its run time is the executable, its
   artifact size is the executable, and its compile time is a release build from a cache that holds
   the standard library and none of the program. This is the row to compare with the other languages,
   which all build with their release defaults.
+- **Cheby (JS)**, id `cheby-js`, is `cheby build --target js --release --bundle`: one ES module with
+  the program, the part of the standard library it uses and the JavaScript runtime. Its run time is
+  node on that module, its artifact size is the module, not minified, and its compile time starts
+  from a cache that holds the standard library, as for AOT. Node is the binary that runs the
+  TypeScript row, so these two compare the code and not the engine. On this target an `Int` holds
+  53 bits and a fiber runs on node's one thread.
 - **Cheby (JIT, whole process)**, id `cheby`, is `cheby run` as a developer types it: the debug
   profile, with the program's code in the cache. Its run time is the whole process: start-up,
   loading the cached code and the program. It has no compile time of its own, so it shows none and
   is left out of the compile means.
 
 **The release profile.** Cheby gained `--release` on 2026-11-22. A release build calls functions
-directly, runs Cranelift's optimizer, inlines small functions across modules and from the standard
-library, and makes its own copies of generic functions for the dictionaries and callbacks it passes
-them. The debug profile does none of that across modules, so that an edit rebuilds one module. Until
-2026-11-22 both rows were debug builds.
+directly, runs Cranelift's optimizer (not for JS), inlines small functions across modules and from
+the standard library, and makes its own copies of generic functions for the dictionaries and
+callbacks it passes them. The debug profile does none of that across modules, so that an edit rebuilds one module. Until
+2026-11-22 the JIT and AOT rows were both debug builds.
 
 **Why the cache is reset.** `cheby build` caches each module's compiled code, so a rebuild that only
 removes the executable compiles nothing. `clean` runs `runner/cheby-cache.sh`, which restores a seed
-that holds std in both profiles, as other languages keep their compiled standard library. Two
-untimed builds of `runner/cheby-seed/`, a program that reaches every std module the benchmarks use,
-fill the seed once per `cheby` binary. A timed build compiles the program and links it. Most of its
-time is the link.
+that holds std, as other languages keep their compiled standard library. Untimed builds of
+`runner/cheby-seed/`, a program that reaches every std module the benchmarks use, fill the seed once
+per `cheby` binary: one in each profile for the JIT and AOT rows, and a release bundle for the JS row.
+A timed build compiles the program and links it. Most of an executable's time is the link.
 
 **Why the JIT has no estimate any more.** Until M3 the runner estimated compile time as a size-0 run
 and run time as a bench-size run minus that. `cheby run` now loads cached code, so a warm size-0 run
 compiles nothing, and that estimate would be a cache load.
 
 For `compile_large`, the JIT row is one cold `cheby run` of the generated project from the same
-seed, and the AOT row is one `cheby build --release`. `cheby check` is timed from the seed too, on
+seed, and the AOT and JS rows are one build each. `cheby check` is timed from the seed too, on
 the JIT row, and reported as front-end time.
