@@ -6,13 +6,14 @@ implementation is wrong.
 
 ## Languages
 
-There are twenty languages, each with an id used in paths and results. Cheby has two ids, one per
+There are twenty languages, each with an id used in paths and results. Cheby has three ids, one per
 way of running the same programs:
 
 | Id           | Language   | Kind        | Toolchain (2026-10)               |
 | ------------ | ---------- | ----------- | --------------------------------- |
 | `cheby`      | Cheby      | JIT         | `../cheby/target/release/cheby`   |
 | `cheby-aot`  | Cheby      | AOT         | `../cheby/target/release/cheby`   |
+| `cheby-js`   | Cheby      | JS VM       | `../cheby/target/release/cheby`, node 24 |
 | `gleam`      | Gleam      | BEAM        | gleam 1.19, Erlang/OTP 29         |
 | `rust`       | Rust       | AOT         | rustc 1.99                        |
 | `go`         | Go         | AOT         | go 1.27                           |
@@ -156,8 +157,8 @@ program and its standard library as one unit and cannot reuse it, so their compi
 Cheby's `clean` resets its build cache to one that holds std, because its cache would otherwise hold
 the program's code too.
 
-`impl_dir = "<id>"` makes an id build another id's sources, as `cheby-aot` does `cheby`'s, so no
-`benchmarks/<bench>/<id>/` exists for it. An implementation may override any key, and add
+`impl_dir = "<id>"` makes an id build another id's sources, as `cheby-aot` and `cheby-js` do
+`cheby`'s, so no `benchmarks/<bench>/<id>/` exists for it. An implementation may override any key, and add
 `libs = [...]` and `notes = "..."`, in `benchmarks/<bench>/<lang>/impl.toml`.
 
 ## `sizes.toml`
@@ -191,8 +192,9 @@ that read a generated file. `test` is small enough to check every language in ab
   docstrings (Python docstrings, Elixir `@doc` and `@moduledoc`) are not counted.
 - **Start-up** is the median run time at size 0.
 - **Output** is checked against `expected/` before anything is timed. A wrong output is never timed.
-- **Cheby** has two rows on the same programs. `cheby-aot` is `cheby build --release`, measured like
-  any AOT language, from a cache that holds std and none of the program. `cheby` is `cheby run`, the
+- **Cheby** has three rows on the same programs. `cheby-aot` is `cheby build --release`, measured like
+  any AOT language, from a cache that holds std and none of the program. `cheby-js` is the same for
+  `--target js --bundle`, run by the node of the TypeScript row. `cheby` is `cheby run`, the
   debug profile, with the program's code in the cache: its run time is the whole process, and it has
   no compile time. Compiling is cached, so the size-0 estimates this file used before M3 would now
   time a cache load (D-254). For `compile_large`, `cheby` is one cold `cheby run` of the project.

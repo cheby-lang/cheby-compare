@@ -29,8 +29,8 @@ program and its start-up time.
 
 ## Cheby measurement
 
-Cheby has two rows (see CONVENTIONS.md, Measurement). The `cheby-aot` row is measured like any AOT
-language. The `cheby` row is the whole `cheby run` process with a warm cache, so it shows start-up
+Cheby has three rows (see CONVENTIONS.md, Measurement). The `cheby-aot` row is measured like any AOT
+language, and the `cheby-js` row, a JavaScript module that node runs, like TypeScript. The `cheby` row is the whole `cheby run` process with a warm cache, so it shows start-up
 and no compile time. `cheby check` time is reported next to it as front-end time.
 
 ## Arguments

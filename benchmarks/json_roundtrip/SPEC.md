@@ -21,7 +21,7 @@ an array of 50 000 small records with nested objects and arrays, 15 MB of text.
 - Measured while writing this spec, at the bench size on a busy machine: Rust 0.5 s, Python
   4.5 s, Cheby 65 s wall (53 s user, 320 MB peak RSS), which leaves Cheby well inside the 120 s
   timeout. About 80% of Cheby's time is `json::parse` (about 3 MB/s), most of it the syntax pass.
-- Cheby's two rows run the same compiled code, so expect them to match within noise.
+- Cheby's three rows run the same program, on the JIT, as an executable and on node.
 
 ## Arguments
 
@@ -271,5 +271,6 @@ keeps the key order `street`, `city`, `zip` and `day`, `amount`. A plain hash ma
 - **Cheby**: `json::parse(text, decode::list(record_decoder()))` with `decode::field` decoders,
   output records built as `json::Object([...])` and written with `json::to_string`. Count
   `bytes::length(bytes::from_string(output))` and, in the last repetition, hash with
-  `bytes::fold` over the same bytes. Counters in a record type folded with `list::fold`,
+  `bytes::fold` over the same bytes, with `u32::wrapping_mul`: the product does not fit in an `Int`
+  on the JS target, which holds 53 bits. Counters in a record type folded with `list::fold`,
   repetitions as a recursive function.

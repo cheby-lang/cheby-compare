@@ -16,6 +16,7 @@ import std::map
 import std::ordered_map
 import std::result
 import std::string
+import std::u32
 
 fn main() {
   let parts = list::length(string::split("a b", " ")) + list::length(env::args())
@@ -26,7 +27,8 @@ fn main() {
   let parsed = result::is_ok(json::parse("1", decode::int()))
   let sent = result::is_ok(exchange())
   let shown = int::show(root)
-  io::println("{shown} {parsed} {sent}")
+  let wrapped = u32::wrapping_mul(3, 5)
+  io::println("{shown} {parsed} {sent} {wrapped}")
 }
 
 /// Sends one value over a channel from a fiber.

@@ -45,7 +45,7 @@ DATA_DIR = ROOT / "inputs" / "data"
 DEFAULT_CHEBY = (ROOT.parent / "cheby" / "target" / "release" / "cheby").resolve()
 
 LANG_ORDER = [
-    "cheby", "cheby-aot", "gleam", "rust", "rust-tokio", "go", "zig", "odin", "cpp", "erlang", "python",
+    "cheby", "cheby-aot", "cheby-js", "gleam", "rust", "rust-tokio", "go", "zig", "odin", "cpp", "erlang", "python",
     "java", "typescript", "swift", "csharp", "elixir", "scala", "clojure", "clojure-coreasync",
     "koka", "ocaml", "ocaml-eio", "nim", "ruby",
 ]

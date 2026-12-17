@@ -1,0 +1,18 @@
+id = "cheby-js"
+name = "Cheby (JS)"
+kind = "jsvm"
+impl_dir = "cheby"                    # the same programs as `cheby`, built for the JS target
+version = "echo \"$({cheby} --version) ($(git -C \"$(dirname {cheby})/../..\" describe --always --dirty --abbrev=8 2>/dev/null || echo unknown)), node $(/Users/xikxp1/.vite-plus/js_runtime/node/24.22.0/bin/node --version)\""
+comment = "//"
+extensions = [".cheby"]
+env = { CHEBY_CACHE = "{lang_build}/cache" }
+
+# One ES module that holds the program, the standard library it uses and the JS runtime: the form to
+# deploy. Not minified, like the TypeScript row. `clean` resets the cache to std alone, as for
+# `cheby-aot`, from a seed built for JS.
+build = "{cheby} build --target js --release --bundle -o {build}/main.mjs"
+clean = "rm -f {build}/main.mjs {build}/main.d.mts && sh {root}/runner/cheby-cache.sh {cheby} {lang_build}/cache js"
+
+# The real node 24 binary, the one that langs/typescript.toml runs, with default flags.
+run = "/Users/xikxp1/.vite-plus/js_runtime/node/24.22.0/bin/node {build}/main.mjs {args}"
+artifact = "{build}/main.mjs"

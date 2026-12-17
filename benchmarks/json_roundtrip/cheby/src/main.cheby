@@ -14,9 +14,10 @@ import std::io
 import std::json
 import std::json::decode
 import std::list
+import std::u32
 
-const fnv_offset: Int = 2_166_136_261
-const fnv_prime: Int = 16_777_619
+const fnv_offset: U32 = 2_166_136_261
+const fnv_prime: U32 = 16_777_619
 
 type Address {
   street: String,
@@ -48,7 +49,7 @@ type Totals {
   history: Int,
   amount_sum: Int,
   output_bytes: Int,
-  hash: Int,
+  hash: U32,
 }
 
 fn main() {
@@ -122,9 +123,9 @@ fn history_total(history: List<Entry>) -> Int {
   list::fold(history, 0, fn(sum, entry) { sum + entry.amount })
 }
 
-/// One step of FNV-1a over 32 bits. The product stays below 2^57, so it fits in an `Int`.
-fn fnv1a_step(hash: Int, byte: U8) -> Int {
-  ((hash ^ int::from_u8(byte)) * fnv_prime) & 0xFFFF_FFFF
+/// One step of FNV-1a over 32 bits. The product can pass 2^53, where an `Int` overflows on JS.
+fn fnv1a_step(hash: U32, byte: U8) -> U32 {
+  u32::wrapping_mul(hash ^ u32::from_u8(byte), fnv_prime)
 }
 
 /// A kept record as written: `active` is gone, `score` gains 100 per tag, `total` is added.
