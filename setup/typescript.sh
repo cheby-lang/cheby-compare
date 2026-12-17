@@ -19,6 +19,11 @@ NODE_BIN=/Users/xikxp1/.vite-plus/js_runtime/node/24.22.0/bin
 TSC=/opt/homebrew/bin/tsc
 TYPES_NODE=24.19.2
 SHARED="$ROOT/build/typescript"
+if [ "$(uname -s)" = Linux ]; then
+  . "$ROOT/langs/linux/paths.sh"
+  NODE_BIN="$LINUX_NODE_BIN"
+  TSC="$LINUX_TSC"
+fi
 
 if [ ! -x "$TSC" ]; then
   if command -v brew >/dev/null 2>&1; then

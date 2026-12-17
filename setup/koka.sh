@@ -14,6 +14,10 @@ WANT=3.2
 TC=/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
 SDK=/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk
 WORK="$ROOT/build/koka-setup"
+if [ "$(uname -s)" = Linux ]; then
+  . "$ROOT/langs/linux/paths.sh"
+  TC=/usr/bin   # gcc, koka's default on Linux
+fi
 
 if ! command -v koka >/dev/null 2>&1; then
   if command -v brew >/dev/null 2>&1; then
@@ -25,13 +29,20 @@ if ! command -v koka >/dev/null 2>&1; then
   fi
 fi
 
+if [ "$(uname -s)" = Linux ] && [ ! -f "$ROOT/build/koka-lib/usr/include/uv.h" ]; then
+  echo "koka: unpacking libuv1-dev into build/koka-lib (std/async links it)"
+  mkdir -p "$ROOT/build/koka-lib"
+  (cd "$ROOT/build/koka-lib" && apt-get download -q libuv1-dev && dpkg -x libuv1-dev_*.deb . && rm libuv1-dev_*.deb \
+    && rm -f usr/lib/x86_64-linux-gnu/libuv.so)   # leaves libuv.a, so programs need no libuv at run time
+fi
+
 VERSION=$(koka --version 2>/dev/null | sed -n 's/^version: *//p')
 case "$VERSION" in
   "$WANT".*) ;;
   *) echo "koka: warning: found $VERSION, langs/koka.toml is written for $WANT" >&2 ;;
 esac
 
-if [ ! -x "$TC/clang" ] || [ ! -d "$SDK" ]; then
+if [ "$(uname -s)" != Linux ] && { [ ! -x "$TC/clang" ] || [ ! -d "$SDK" ]; }; then
   echo "koka: the Xcode toolchain ($TC/clang) or the macOS SDK is missing; install Xcode" >&2
   exit 1
 fi
@@ -45,7 +56,8 @@ fi
 echo "koka: smoke build in $WORK"
 mkdir -p "$WORK"
 printf 'pub fun main()\n  println("ok")\n' > "$WORK/main.kk"
-(cd "$WORK" && PATH="$TC:$PATH" SDKROOT="$SDK" \
+[ "$(uname -s)" = Linux ] || export SDKROOT="$SDK"
+(cd "$WORK" && PATH="$TC:$PATH" \
   koka -O2 -v0 --builddir="$WORK/koka" -o "$WORK/main" main.kk >/dev/null)
 [ "$("$WORK/main")" = ok ]
 rm -rf "$WORK/koka" "$WORK/main" "$WORK/main.kk"

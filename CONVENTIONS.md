@@ -36,6 +36,12 @@ way of running the same programs:
 The JDK lives at `/opt/homebrew/opt/openjdk/bin` and is not on the default `PATH`. Language configs
 put it there through `env`. `DOTNET_ROOT` is `/opt/homebrew/opt/dotnet/libexec`.
 
+**Linux.** The configs are written for macOS and Homebrew. On Linux the runner also reads
+`langs/linux/<id>.toml`, and `impl.linux.toml` next to an `impl.toml`: each key there replaces the
+macOS one, an `env` as a whole. They change paths and not how a program is built. C++ is compiled
+with Ubuntu's clang 21 there, and Koka and Nim call gcc, their default C compiler on Linux. Python is
+the system's CPython 3.14.
+
 **Library variants.** The concurrency benchmarks also get a second row where a well-known library
 changes the picture: `rust-tokio`, `clojure-coreasync` and `ocaml-eio`. A variant is a separate id
 with its own `langs/<id>.toml` and exists only for `ping_pong`, `spawn_many` and `prime_sieve`.
@@ -74,7 +80,7 @@ inputs/gen.py          deterministic generator for input files, written to input
 runner/                run.py (build, verify, measure), report.py, loc.py
 results/               measured JSON, one file per run
 RESULTS.md             generated tables
-report/index.html      generated charts
+docs/index.html        generated charts, served by GitHub Pages
 ```
 
 `compile_large` differs: `benchmarks/compile_large/<lang>/gen.py` writes a project of a given size
@@ -178,7 +184,7 @@ that read a generated file. `test` is small enough to check every language in ab
   allowed; defaults to `build`) and `warm_stop`. The runner starts the server, does three warm-up
   builds, then times five builds after `clean`. The cold compile, with no server, stays the main
   number, since Cheby and most languages have no server.
-- **Peak memory** is one run under `/usr/bin/time -l`, its maximum resident set size.
+- **Peak memory** is one run under `/usr/bin/time` (`-l` on macOS, `-v` on Linux), its maximum resident set size.
 - **Artifact size** is the size of `artifact`, when the config names one.
 - **Lines of code** count non-blank lines of the implementation's sources that are not only a
   comment. Inline tests (Cheby `test` blocks, Zig `test` blocks, Rust `#[cfg(test)]` modules) and

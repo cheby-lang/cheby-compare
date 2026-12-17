@@ -12,6 +12,10 @@ set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 ELIXIR_EBIN=/opt/homebrew/opt/elixir/lib/elixir/lib/elixir/ebin
+if [ "$(uname -s)" = Linux ]; then
+  . "$ROOT/langs/linux/paths.sh"
+  ELIXIR_EBIN="$LINUX_ELIXIR/lib/elixir/ebin"
+fi
 
 need_brew() {
   if ! command -v brew >/dev/null 2>&1; then

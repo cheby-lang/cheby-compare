@@ -1,0 +1,5 @@
+# Linux overrides for langs/odin.toml: each key here replaces that file's (runner/run.py, Ctx).
+# The release tarball in /opt/odin. Odin links through `clang` from PATH, here Ubuntu's clang 21.
+version = "/opt/odin/odin version"
+env = { PATH = "/usr/lib/llvm-21/bin:$PATH" }
+build = "/opt/odin/odin build . -o:speed -out:{build}/main"

@@ -1,0 +1,2 @@
+# Linux overrides for impl.toml: each key here replaces that file's (runner/run.py, Impl).
+build = "/opt/swift/usr/bin/swift-build -c release --scratch-path {build}/swift --manifest-cache local"

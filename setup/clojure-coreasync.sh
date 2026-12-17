@@ -22,6 +22,10 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 JDK=/opt/homebrew/opt/openjdk/bin
 CLOJURE_VERSION=1.12.6
 CORE_ASYNC_VERSION=1.9.865
+if [ "$(uname -s)" = Linux ]; then
+  . "$ROOT/langs/linux/paths.sh"
+  JDK="$LINUX_JDK_HOME/bin"
+fi
 
 # Same environment as langs/clojure-coreasync.toml.
 PATH="$JDK:$PATH"

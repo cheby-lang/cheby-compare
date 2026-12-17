@@ -1,0 +1,3 @@
+# Linux overrides for langs/gleam.toml: each key here replaces that file's (runner/run.py, Ctx).
+# asdf's Gleam and Erlang by their real paths, not the shims.
+env = { PATH = "$HOME/.asdf/installs/gleam/1.19.2/bin:$HOME/.asdf/installs/erlang/29.1.2/bin:$HOME/.asdf/installs/rebar/3.28.0/bin:$PATH", ERL_CRASH_DUMP_SECONDS = "0" }

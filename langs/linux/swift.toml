@@ -1,0 +1,6 @@
+# Linux overrides for langs/swift.toml: each key here replaces that file's (runner/run.py, Ctx).
+# The swift.org toolchain in /opt/swift. No SDKROOT: there is no SDK apart from the toolchain.
+# -lm: sqrt and round are in glibc's libm, which only an import of Foundation or Glibc links by itself.
+version = "/opt/swift/usr/bin/swiftc --version"
+env = { PATH = "/opt/swift/usr/bin:$PATH" }
+build = "/opt/swift/usr/bin/swiftc -O -wmo -swift-version 6 -module-cache-path {root}/build/swift/module-cache -o {build}/main main.swift -lm"

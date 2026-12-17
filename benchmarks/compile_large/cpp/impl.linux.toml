@@ -1,0 +1,2 @@
+# Linux overrides for impl.toml: each key here replaces that file's (runner/run.py, Impl).
+build = "sh -c 'exec /usr/bin/make -j\"$(nproc)\" OUT={build}'"

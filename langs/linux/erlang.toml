@@ -1,0 +1,3 @@
+# Linux overrides for langs/erlang.toml: each key here replaces that file's (runner/run.py, Ctx).
+# asdf's Erlang and rebar3 by their real paths, not the shims.
+env = { PATH = "$HOME/.asdf/installs/erlang/29.1.2/bin:$HOME/.asdf/installs/rebar/3.28.0/bin:$PATH", ERLC_USE_SERVER = "false", ERL_CRASH_DUMP_SECONDS = "0" }

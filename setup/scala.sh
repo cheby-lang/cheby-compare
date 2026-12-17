@@ -23,6 +23,10 @@ JDK_HOME=/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home
 SCALA=3.10.0
 UJSON=4.4.3
 WORK="$ROOT/build/scala-setup"
+if [ "$(uname -s)" = Linux ]; then
+  . "$ROOT/langs/linux/paths.sh"
+  JDK_HOME="$LINUX_JDK_HOME"
+fi
 
 if [ ! -x "$JDK_HOME/bin/java" ]; then
   echo "scala: missing $JDK_HOME/bin/java; run ./setup.sh (brew install openjdk)" >&2

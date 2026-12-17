@@ -7,6 +7,11 @@
 # is used by any benchmark, so nothing is fetched or pre-compiled.
 set -eu
 
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+if [ "$(uname -s)" = Linux ]; then
+  . "$ROOT/langs/linux/paths.sh"
+fi
+
 need_brew() {
   if ! command -v brew >/dev/null 2>&1; then
     echo "erlang setup: Homebrew is missing; install $1 by hand" >&2

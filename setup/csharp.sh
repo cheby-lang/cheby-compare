@@ -13,6 +13,10 @@ set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 DOTNET_ROOT=/opt/homebrew/opt/dotnet/libexec
+if [ "$(uname -s)" = Linux ]; then
+  . "$ROOT/langs/linux/paths.sh"
+  DOTNET_ROOT="$LINUX_DOTNET_ROOT"
+fi
 DOTNET="$DOTNET_ROOT/dotnet"
 export DOTNET_ROOT DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 \
   DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE=1 DOTNET_GENERATE_ASPNET_CERTIFICATE=false

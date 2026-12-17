@@ -19,6 +19,10 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 JDK=/opt/homebrew/opt/openjdk/bin
 CLOJURE_VERSION=1.12.6
 DATA_JSON_VERSION=2.5.2
+if [ "$(uname -s)" = Linux ]; then
+  . "$ROOT/langs/linux/paths.sh"
+  JDK="$LINUX_JDK_HOME/bin"
+fi
 
 # Same environment as langs/clojure.toml.
 PATH="$JDK:$PATH"

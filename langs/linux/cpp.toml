@@ -1,0 +1,5 @@
+# Linux overrides for langs/cpp.toml: each key here replaces that file's (runner/run.py, Ctx).
+# Ubuntu's clang 21 by its real path, with the system libstdc++.
+version = "/usr/lib/llvm-21/bin/clang++ --version"
+env = { CXX = "/usr/lib/llvm-21/bin/clang++", CXXFLAGS = "-std=c++23 -O3" }
+build = "/usr/lib/llvm-21/bin/clang++ -std=c++23 -O3 -o {build}/main main.cpp"
