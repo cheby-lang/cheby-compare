@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Turn a results JSON into RESULTS.md, report/index.html and the README summary.
+"""Turn a results JSON into RESULTS.md, docs/index.html and the README summary.
 
-Usage: report.py [results/<file>.json] [--md RESULTS.md] [--html report/index.html]
+Usage: report.py [results/<file>.json] [--md RESULTS.md] [--html docs/index.html]
                  [--readme README.md | --no-readme] [--out-dir DIR] [--benchmarks-dir benchmarks]
 
 Without a results file, the newest results/*.json is used. Cheby has two rows: `cheby` runs the
 program with the JIT and `cheby-aot` builds an executable (see CONVENTIONS.md, "Measurement").
 
---out-dir DIR writes DIR/RESULTS.md, DIR/report/index.html and DIR/README-results.md (the
+--out-dir DIR writes DIR/RESULTS.md, DIR/docs/index.html and DIR/README-results.md (the
 summary that would go into the README) and leaves the repository's copies alone, for test runs.
 
 impl.toml keys the report honours (copied into the results by run.py, and read from
@@ -32,6 +32,8 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# GitHub Pages serves docs/ from the main branch; a link to the file itself shows its source.
+PAGES_URL = "https://cheby-lang.github.io/cheby-compare/"
 
 BENCH_INFO = {
     "binary_trees": ("CPU", "allocation and freeing of many small nodes"),
@@ -69,6 +71,7 @@ VARIANT_NAMES = {
     "clojure-coreasync": "Clojure (core.async)",
     "ocaml-eio": "OCaml (Eio)",
 }
+NOTES_CPU = "Apple M3"  # the machine whose numbers benchmarks/*/NOTES.md quote
 IMPL_KEYS = ("comparable", "comparable_note", "known_failure", "libs", "notes")
 
 
@@ -593,9 +596,13 @@ def machine_md(data: dict) -> str:
     mem = fmt_bytes(m.get("memory_bytes")) if m.get("memory_bytes") else "?"
     cores = m.get("cores", "?")
     if m.get("perf_cores"):
-        cores = f"{cores} ({m['perf_cores']} performance + {m.get('efficiency_cores', 0)} efficiency)"
+        cores = f"{cores} ({m['perf_cores']} performance + {m.get('efficiency_cores', 0)} efficiency) cores"
+    elif m.get("physical_cores"):
+        cores = f"{m['physical_cores']} cores ({cores} threads)"
+    else:
+        cores = f"{cores} cores"
     lines = [
-        f"- Machine: {m.get('cpu', '?')}, {cores} cores, {mem}, {m.get('os', m.get('platform', '?'))}",
+        f"- Machine: {m.get('cpu', '?')}, {cores}, {mem}, {m.get('os', m.get('platform', '?'))}",
         f"- Measured: {measured_on(data)}"
         + (" (quick mode: 3 runs, no warm-up; smoke test only)" if data.get("quick") else ""),
         f"- Tools: {m.get('hyperfine', 'hyperfine')}, Python {m.get('python', '?')}",
@@ -613,11 +620,11 @@ def versions_md(data: dict) -> str:
 
 
 def notes_caveat(data: dict) -> list[str]:
-    """A warning for a results file that mixes runs: the notes quote the Cheby rows of one run."""
-    if "other languages" not in measured_on(data):
+    """A warning when the tables are not from the run that the per-benchmark notes quote."""
+    if "other languages" not in measured_on(data) and data.get("machine", {}).get("cpu") == NOTES_CPU:
         return []
-    return ["The per-benchmark notes were written for the Cheby rows of 2026-11-22. Where a table "
-            "here is newer and differs from them, the table is right.", ""]
+    return [f"The per-benchmark notes were written for the Cheby rows of 2026-11-22, measured on an "
+            f"{NOTES_CPU}. Where a table here is newer and differs from them, the table is right.", ""]
 
 
 def write_md(data: dict, benches, summ, notes: dict, path: Path):
@@ -650,7 +657,7 @@ def update_readme(readme: Path, summ, data: dict):
     body = (f"\n_Measured on {m.get('cpu', '?')}, {m.get('os', '?')}, {measured_on(data)}"
             + (", quick mode" if data.get("quick") else "")
             + ". Full tables: [RESULTS.md](RESULTS.md); charts: "
-              "[report/index.html](report/index.html)._\n\n" + summary_md(summ) + "\n")
+              f"[HTML report]({PAGES_URL})._\n\n" + summary_md(summ) + "\n")
     new = text[: text.index(start) + len(start)] + body + text[text.index(end):]
     readme.write_text(new)
     return True
@@ -974,7 +981,7 @@ def write_html(data: dict, benches, summ, notes: dict, path: Path):
                     + html_table(["Language", "Version"], vrows) + "</section>")
 
     m = data.get("machine", {})
-    meta = (f"{e(m.get('cpu', '?'))} · {e(m.get('cores', '?'))} cores · "
+    meta = (f"{e(m.get('cpu', '?'))} · {e(m.get('physical_cores') or m.get('cores', '?'))} cores · "
             f"{e(fmt_bytes(m.get('memory_bytes')))} · {e(m.get('os', '?'))} · "
             f"{e(measured_on(data))}"
             + (" · <strong>quick mode (smoke test)</strong>" if data.get("quick") else ""))
@@ -1093,11 +1100,11 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("results", nargs="?", type=Path)
     ap.add_argument("--md", type=Path, default=ROOT / "RESULTS.md")
-    ap.add_argument("--html", type=Path, default=ROOT / "report" / "index.html")
+    ap.add_argument("--html", type=Path, default=ROOT / "docs" / "index.html")
     ap.add_argument("--readme", type=Path, default=ROOT / "README.md")
     ap.add_argument("--no-readme", action="store_true", help="do not refresh the README summary")
     ap.add_argument("--out-dir", type=Path,
-                    help="write RESULTS.md, report/index.html and README-results.md into DIR "
+                    help="write RESULTS.md, docs/index.html and README-results.md into DIR "
                          "instead of the repository (for test runs)")
     ap.add_argument("--benchmarks-dir", type=Path, default=ROOT / "benchmarks")
     a = ap.parse_args(argv)
@@ -1116,12 +1123,15 @@ def main(argv=None) -> int:
         p = a.benchmarks_dir / b / "NOTES.md"
         if p.is_file():
             notes[b] = p.read_text()
+            if notes_caveat(data):  # repeated at each table, since a reader may jump to one
+                notes[b] = (f"_These notes quote the {NOTES_CPU} run of 2026-11-22, not the table "
+                            f"above._\n\n{notes[b]}")
     summ = summary(benches, data.get("versions", {}))
     if a.out_dir:
         # A test run: everything goes under DIR, and the README keeps its real results section.
         a.out_dir.mkdir(parents=True, exist_ok=True)
         a.md = a.out_dir / "RESULTS.md"
-        a.html = a.out_dir / "report" / "index.html"
+        a.html = a.out_dir / "docs" / "index.html"
         a.readme = a.out_dir / "README-results.md"
         a.readme.write_text("<!-- results:start -->\n<!-- results:end -->\n")
     write_md(data, benches, summ, notes, a.md)
