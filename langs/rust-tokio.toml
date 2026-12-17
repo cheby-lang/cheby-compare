@@ -21,6 +21,7 @@ env = { PATH = "$HOME/.rustup/toolchains/stable-aarch64-apple-darwin/bin:$PATH" 
 # directory is per implementation, so `clean` removes only this crate's outputs and keeps tokio
 # and its dependencies compiled: the timed build compiles and links only the program.
 build = "cargo build --release --quiet --offline --locked --target-dir {build}"
-clean = "rm -rf {build}/release/main {build}/release/main.d {build}/release/deps/main-* {build}/release/.fingerprint/main-* {build}/release/incremental/main-*"
+# Both cargo layouts: deps/ and .fingerprint/ up to 1.99, build/<package>/ from 1.100.
+clean = "rm -rf {build}/release/main {build}/release/main.d {build}/release/deps/main-* {build}/release/.fingerprint/main-* {build}/release/incremental/main-* {build}/release/build/main"
 run = "{build}/release/main {args}"
 artifact = "{build}/release/main"
