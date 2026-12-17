@@ -89,6 +89,11 @@ class Ctx:
             cfg = load_toml(p)
             cfg.setdefault("id", p.stem)
             self.langs[cfg["id"]] = cfg
+        # langs/linux/<id>.toml: on Linux, its keys replace the ones of langs/<id>.toml, which are
+        # written for macOS and Homebrew.
+        if sys.platform == "linux":
+            for p in sorted((ROOT / "langs" / "linux").glob("*.toml")):
+                self.langs[p.stem].update(load_toml(p))
 
     def lang_ids(self) -> list[str]:
         return sorted(self.langs, key=order_key(LANG_ORDER))
@@ -139,6 +144,9 @@ class Impl:
         cfg = dict(ctx.langs[lang])
         impl_toml = path / "impl.toml"
         self.impl_cfg = load_toml(impl_toml) if impl_toml.is_file() else {}
+        linux_toml = path / "impl.linux.toml"
+        if sys.platform == "linux" and linux_toml.is_file():
+            self.impl_cfg.update(load_toml(linux_toml))
         for k, v in self.impl_cfg.items():
             if k == "env" and isinstance(v, dict):
                 cfg["env"] = {**cfg.get("env", {}), **v}
@@ -633,7 +641,19 @@ def machine_info() -> dict:
             os=f"macOS {q(['sw_vers', '-productVersion'])} ({q(['sw_vers', '-buildVersion'])})",
         )
     else:
-        info.update(cpu=platform.processor(), cores=os.cpu_count(), os=platform.platform())
+        cpuinfo = Path("/proc/cpuinfo").read_text() if Path("/proc/cpuinfo").is_file() else ""
+        model = re.search(r"^model name\s*:\s*(.+)$", cpuinfo, re.M)
+        pairs = set(re.findall(r"^physical id\s*:\s*(\d+).*?^core id\s*:\s*(\d+)", cpuinfo, re.M | re.S))
+        try:
+            name = platform.freedesktop_os_release().get("PRETTY_NAME", "Linux")
+        except OSError:
+            name = "Linux"
+        info.update(
+            cpu=model.group(1).strip() if model else platform.processor(),
+            cores=os.cpu_count(), physical_cores=len(pairs) or None,
+            memory_bytes=os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES"),
+            os=f"{name} (Linux {platform.release()})",
+        )
     return info
 
 

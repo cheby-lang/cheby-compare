@@ -1,0 +1,3 @@
+# Linux overrides for impl.toml: each key here replaces that file's (runner/run.py, Impl).
+# The header that setup/cpp.sh puts in build/cpp-lib.
+build = "/usr/lib/llvm-21/bin/clang++ -std=c++23 -O3 -isystem {root}/build/cpp-lib -o {build}/main main.cpp"

@@ -10,6 +10,7 @@
 set -eu
 
 RUBY_BIN=/opt/homebrew/opt/ruby/bin
+[ "$(uname -s)" = Linux ] && RUBY_BIN=/opt/ruby/bin
 RUBY="$RUBY_BIN/ruby"
 
 if [ ! -x "$RUBY" ]; then

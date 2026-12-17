@@ -1,0 +1,6 @@
+# Linux overrides for langs/typescript.toml: each key here replaces that file's (runner/run.py, Ctx).
+# The native tsc executable inside the npm package (bin/tsc is a node launcher), and vite-plus's
+# real node 24 (`node` on PATH is a shim).
+version = "printf 'tsc %s, node %s\\n' \"$(/usr/local/lib/node_modules/typescript/node_modules/@typescript/typescript-linux-x64/lib/tsc --version | cut -d' ' -f2)\" \"$($HOME/.vite-plus/js_runtime/node/24.23.0/bin/node --version)\""
+build = "/usr/local/lib/node_modules/typescript/node_modules/@typescript/typescript-linux-x64/lib/tsc -p . --outDir {build}"
+run = "$HOME/.vite-plus/js_runtime/node/24.23.0/bin/node {build}/main.js {args}"

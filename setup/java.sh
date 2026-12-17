@@ -12,6 +12,10 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 JDK=/opt/homebrew/opt/openjdk/bin
 LIB="$ROOT/build/java-lib"
 CENTRAL=https://repo1.maven.org/maven2
+if [ "$(uname -s)" = Linux ]; then
+  . "$ROOT/langs/linux/paths.sh"
+  JDK="$LINUX_JDK_HOME/bin"
+fi
 
 if [ ! -x "$JDK/javac" ] || [ ! -x "$JDK/java" ]; then
   echo "java: missing $JDK/javac; run ./setup.sh (brew install openjdk)" >&2

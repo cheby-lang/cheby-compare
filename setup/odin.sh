@@ -7,6 +7,16 @@
 # so builds work offline.
 set -eu
 
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+if [ "$(uname -s)" = Linux ]; then
+  . "$ROOT/langs/linux/paths.sh"
+  for f in /opt/odin/odin "$LINUX_LLVM_BIN/clang"; do
+    [ -x "$f" ] || { echo "odin: $f is missing; see setup/LINUX.md" >&2; exit 1; }
+  done
+  echo "odin: $(/opt/odin/odin version)"
+  exit 0
+fi
+
 ODIN=/opt/homebrew/opt/odin/libexec/odin
 LLVM_BIN=/opt/homebrew/opt/llvm@22/bin
 

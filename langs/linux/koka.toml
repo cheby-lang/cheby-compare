@@ -1,0 +1,7 @@
+# Linux overrides for langs/koka.toml: each key here replaces that file's (runner/run.py, Ctx).
+# No Xcode: on Linux koka picks gcc by default, and this keeps that default. The `cc` line of
+# `koka --version` shows the compiler.
+# std/async links libuv, which the macOS release of koka finds in Homebrew: setup/koka.sh unpacks
+# Ubuntu's libuv1-dev into build/koka-lib.
+# koka takes koka_options as one option, so the header comes through gcc's CPATH.
+env = { koka_options = "--cclibdir={root}/build/koka-lib/usr/lib/x86_64-linux-gnu", CPATH = "{root}/build/koka-lib/usr/include" }

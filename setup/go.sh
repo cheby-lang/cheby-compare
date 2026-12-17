@@ -9,6 +9,9 @@
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+if [ "$(uname -s)" = Linux ]; then
+  . "$ROOT/langs/linux/paths.sh"
+fi
 export GOTOOLCHAIN=local
 
 if ! command -v go >/dev/null 2>&1; then

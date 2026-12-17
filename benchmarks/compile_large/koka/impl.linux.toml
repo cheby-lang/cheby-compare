@@ -1,0 +1,6 @@
+# Linux overrides for impl.toml: each key here replaces that file's (runner/run.py, Impl).
+# The bench size nests 200 headers (see impl.toml). Koka calls gcc on Linux, whose limit is also 200
+# but can be raised; Apple clang's cannot. The flag changes no generated code.
+env = { koka_options = "--ccopts=-fmax-include-depth=1000" }
+known_failure = ""
+notes = "One directory: main.kk and m0000.kk ... per module, `struct item` and `type shape`, built by the language's `build` (one `koka -O2` over main.kk, which compiles the imported modules and their C with parallel gcc jobs). Names follow Koka's style (`make-item`, `step1`; `step-1` is not an identifier). Module i also sees module i-1's `base`, so step1 calls its own as `m<i>/base`. Koka's generated C header for each module #includes the header of every module it imports, so the bench import chain nests past gcc's default include-depth limit of 200: `-fmax-include-depth=1000` raises it."

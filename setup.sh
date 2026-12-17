@@ -1,5 +1,6 @@
 #!/bin/sh
-# Install the toolchains the benchmarks need, on macOS with Homebrew.
+# Install the toolchains the benchmarks need, on macOS with Homebrew. On Linux it installs none of
+# them: it checks that the ones setup/LINUX.md lists are there, then runs the same setup scripts.
 #
 # Idempotent: it checks each tool first and runs `brew install` only for the missing ones, then
 # runs every setup/<lang>.sh (each idempotent too: libraries, caches, offline builds).
@@ -23,7 +24,33 @@ for arg in "$@"; do
 done
 
 # formula:command that shows it is installed
-TOOLS="
+if [ "$(uname -s)" = Linux ]; then
+  # shellcheck source=langs/linux/paths.sh
+  . "$ROOT/langs/linux/paths.sh"
+  TOOLS="
+hyperfine:hyperfine
+clang:$LINUX_LLVM_BIN/clang++
+go:go
+zig:zig
+odin:/opt/odin/odin
+erlang:erl
+gleam:gleam
+elixir:elixir
+dotnet:$LINUX_DOTNET_ROOT/dotnet
+scala-cli:scala-cli
+clojure:clojure
+koka:koka
+ocaml:ocamlopt
+opam:opam
+nim:nim
+ruby:/opt/ruby/bin/ruby
+openjdk:$LINUX_JDK_HOME/bin/java
+typescript:$LINUX_TSC
+node:$LINUX_NODE_BIN/node
+swift:$LINUX_SWIFT_BIN/swiftc
+"
+else
+  TOOLS="
 hyperfine:hyperfine
 go:go
 odin:odin
@@ -36,6 +63,7 @@ ocaml:ocaml
 nim:nim
 openjdk:/opt/homebrew/opt/openjdk/bin/java
 "
+fi
 
 have() {
   case "$1" in
@@ -57,7 +85,10 @@ for entry in $TOOLS; do
 done
 
 if [ -n "$missing" ]; then
-  if [ "$CHECK_ONLY" = 1 ]; then
+  if [ "$(uname -s)" = Linux ]; then
+    echo "missing:$missing (see setup/LINUX.md for the install commands)" >&2
+    [ "$CHECK_ONLY" = 1 ] || exit 1
+  elif [ "$CHECK_ONLY" = 1 ]; then
     echo "missing:$missing (run ./setup.sh to install)"
   elif ! command -v brew >/dev/null 2>&1; then
     echo "Homebrew is not installed; install it from https://brew.sh, then run this again." >&2
@@ -68,11 +99,13 @@ if [ -n "$missing" ]; then
     brew install $missing
   fi
 else
-  echo "all Homebrew toolchains are present"
+  echo "all toolchains are present"
 fi
 
 # Toolchains this script does not install, checked so a missing one is reported early.
-for cmd in cargo python3 gleam erl zig clang++ node tsc swiftc ruby opam; do
+EXTRA="cargo python3 gleam erl zig clang++ node tsc swiftc ruby opam"
+[ "$(uname -s)" = Linux ] && EXTRA="cargo python3"
+for cmd in $EXTRA; do
   if ! have "$cmd"; then
     echo "  note: '$cmd' is not on PATH (needed by some langs/*.toml)"
   fi
@@ -110,13 +143,16 @@ if [ "$CHECK_ONLY" = 1 ]; then
   echo "(--check runs no setup/*.sh; ./setup.sh runs them)"
 fi
 
-# Cheby: the runner uses ../cheby/target/release/cheby, or $CHEBY.
-if [ "$BUILD_CHEBY" = 1 ] || [ ! -x "$CHEBY_REPO/target/release/cheby" ]; then
+# Cheby: the runner uses ../cheby/target/release/cheby, or $CHEBY. `cheby build` links
+# libcheby_rt_exe.a from the same directory into every executable.
+if [ "$BUILD_CHEBY" = 1 ] || [ ! -x "$CHEBY_REPO/target/release/cheby" ] \
+  || [ ! -f "$CHEBY_REPO/target/release/libcheby_rt_exe.a" ]; then
   if [ "$CHECK_ONLY" = 1 ]; then
-    echo "cheby release binary is missing: (cd $CHEBY_REPO && cargo build --release -p cheby_cli)"
+    echo "cheby's release binary or runtime archive is missing: (cd $CHEBY_REPO && cargo build --release -p cheby_cli && cargo build --release -p cheby_rt_exe)"
   elif [ -d "$CHEBY_REPO" ]; then
     echo "building cheby in release mode in $CHEBY_REPO"
-    (cd "$CHEBY_REPO" && cargo build --release --locked -p cheby_cli)
+    (cd "$CHEBY_REPO" && cargo build --release --locked -p cheby_cli \
+      && cargo build --release --locked -p cheby_rt_exe)
   else
     echo "no Cheby checkout at $CHEBY_REPO; clone it there or set CHEBY to a cheby binary" >&2
   fi
@@ -124,6 +160,7 @@ else
   echo "cheby: $CHEBY_REPO/target/release/cheby"
 fi
 
+if [ "$(uname -s)" != Linux ]; then
 cat <<'EOF'
 
 Notes
@@ -136,8 +173,9 @@ Notes
   installs eio_main into the private opam switch (~/.cache/cheby-compare/opam),
   setup/clojure-coreasync.sh fetches and AOT-compiles core.async, setup/rust-tokio.sh fetches
   tokio. Run a setup/<lang>.sh again after changing that language's dependencies.
-- Then: python3 runner/run.py inputs && python3 runner/run.py verify
 EOF
+fi
+echo "Next: python3 runner/run.py inputs && python3 runner/run.py verify"
 
 if [ -n "$lang_failed" ]; then
   echo "failed setup scripts:$lang_failed (run setup/<lang>.sh alone to see why)" >&2

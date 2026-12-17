@@ -1,0 +1,3 @@
+# Linux overrides for langs/rust-tokio.toml: each key here replaces that file's (runner/run.py, Ctx).
+# The real toolchain, not the rustup proxies.
+env = { PATH = "$HOME/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin:$PATH" }

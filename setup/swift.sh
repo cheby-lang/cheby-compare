@@ -15,12 +15,17 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 TC=/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
 SDKROOT=/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk
 export SDKROOT
+if [ "$(uname -s)" = Linux ]; then
+  . "$ROOT/langs/linux/paths.sh"
+  TC="$LINUX_SWIFT_BIN"
+  unset SDKROOT   # the toolchain brings its own standard library, there is no SDK
+fi
 
 if [ ! -x "$TC/swiftc" ]; then
   echo "swift: $TC/swiftc is missing; install Xcode (the Command Line Tools have no real toolchain path)" >&2
   exit 1
 fi
-if [ ! -d "$SDKROOT" ]; then
+if [ -n "${SDKROOT-}" ] && [ ! -d "$SDKROOT" ]; then
   echo "swift: macOS SDK not found at $SDKROOT" >&2
   exit 1
 fi

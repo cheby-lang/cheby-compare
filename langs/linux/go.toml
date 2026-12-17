@@ -1,0 +1,3 @@
+# Linux overrides for langs/go.toml: each key here replaces that file's (runner/run.py, Ctx).
+# asdf's Go by its real path, not the shim.
+env = { PATH = "$HOME/.asdf/installs/golang/1.27.3/go/bin:$PATH", GOTOOLCHAIN = "local", GOCACHE = "{build}/gocache" }

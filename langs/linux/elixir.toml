@@ -1,0 +1,4 @@
+# Linux overrides for langs/elixir.toml: each key here replaces that file's (runner/run.py, Ctx).
+# asdf's Elixir and Erlang by their real paths, not the shims.
+env = { PATH = "$HOME/.asdf/installs/elixir/1.20.5-otp-29/bin:$HOME/.asdf/installs/erlang/29.1.2/bin:$PATH", MIX_ENV = "prod", HEX_OFFLINE = "1", ERL_CRASH_DUMP_SECONDS = "0" }
+run = "erl -noshell -pa $HOME/.asdf/installs/elixir/1.20.5-otp-29/lib/elixir/ebin {build}/_build/prod/lib/*/ebin {build}/_build/prod/lib/main/consolidated -eval \"'Elixir.Main':main(), halt(0).\" -extra {args}"

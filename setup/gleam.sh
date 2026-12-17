@@ -12,6 +12,9 @@
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+if [ "$(uname -s)" = Linux ]; then
+  . "$ROOT/langs/linux/paths.sh"
+fi
 STAGE_ROOT="$ROOT/build/gleam"
 
 need() {
